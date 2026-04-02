@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html data-lunet-theme-mode="system" data-lunet-theme-storage-key="lunet-theme" data-lunet-css-prefix="lunet" lang="en" itemscope itemtype="http://schema.org/WebPage">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="generator" content="lunet 1.0.10.0">
+    <script>(function(){const root=document.documentElement;const key=root.getAttribute("data-lunet-theme-storage-key")||"lunet-theme";const fallback=root.getAttribute("data-lunet-theme-mode")||"system";let stored=null;try{stored=localStorage.getItem(key);}catch(_){stored=null;}const mode=(stored==="light"||stored==="dark"||stored==="system")?stored:fallback;const prefersDark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;const resolved=mode==="system"?(prefersDark?"dark":"light"):mode;root.setAttribute("data-lunet-theme-mode",mode);root.setAttribute("data-bs-theme",resolved);}());</script>
+    <link rel='icon' href='/XamlToCSharpGenerator/favicon.ico' sizes='32x32'>
+    <title>Class-backed XAML and InitializeComponent Internals | XamlToCSharpGenerator</title>
+    <link rel="stylesheet" href="/XamlToCSharpGenerator/css/lite.css">
+    <script src="/XamlToCSharpGenerator/js/lite-defer.js" defer></script>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@wieslawsoltes">
+<meta name="twitter:title" content="Class-backed XAML and InitializeComponent Internals | XamlToCSharpGenerator">
+<meta name="twitter:description" content="Class-backed XAML and InitializeComponent Internals This article explains how AXSG handles class-backed XAML, why it generates InitializeComponent, how that interacts with hand-written Avalonia code-behind, and how AXSG IL weaving changes the migration path for legacy AvaloniaXamlLoader.Load(...) wrappers. Scope This article is about class-backed documents such as: windows user controls class-backed resource dictionaries and themes other XAML documents that compile into a CLR partial type...">
+<meta name="twitter:image" content="https://wieslawsoltes.github.io/XamlToCSharpGenerator/images/logo.svg">
+<meta name="twitter:image:alt" content="Class-backed XAML and InitializeComponent Internals | XamlToCSharpGenerator">
+<meta property="og:title" content="Class-backed XAML and InitializeComponent Internals | XamlToCSharpGenerator">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://wieslawsoltes.github.io/XamlToCSharpGenerator">
+<meta property="og:description" content="Class-backed XAML and InitializeComponent Internals This article explains how AXSG handles class-backed XAML, why it generates InitializeComponent, how that interacts with hand-written Avalonia code-behind, and how AXSG IL weaving changes the migration path for legacy AvaloniaXamlLoader.Load(...) wrappers. Scope This article is about class-backed documents such as: windows user controls class-backed resource dictionaries and themes other XAML documents that compile into a CLR partial type...">
+<meta property="og:image" content="https://wieslawsoltes.github.io/XamlToCSharpGenerator/images/logo.svg">
+<meta property="og:image:alt" content="Class-backed XAML and InitializeComponent Internals | XamlToCSharpGenerator">
+  </head>
+  <body>
+
+    <div id="lunet" class="container">
+      <nav class="navbar navbar-expand-md sticky-top">
+        <a class="navbar-brand" href="/XamlToCSharpGenerator/">
+          <img class="lunet-logo" src="/XamlToCSharpGenerator/images/logo.svg" alt="XamlToCSharpGenerator" width="96" height="96">
+          <span class="visually-hidden">Home</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+          data-bs-target="#navbarSupportedContent"
+          aria-controls="navbarSupportedContent"
+          aria-expanded="false"
+          aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div id="navbarSupportedContent" class="collapse navbar-collapse justify-content-between">
+<ol id='nav-id-home-0' class='navbar-nav nav-level0 show '>
+  <li id='nav-item-home-1' class='nav-item '>
+    <span class='nav-item-row'><a href='/XamlToCSharpGenerator/' class='nav-link  '><i class='bi bi-house-door' aria-hidden='true'></i> Home</a></span>  </li>
+  <li id='nav-item-home-2' class='nav-item  active'>
+    <span class='nav-item-row'><a href='/XamlToCSharpGenerator/articles/' class='nav-link  '><i class='bi bi-book' aria-hidden='true'></i> Docs</a></span>  </li>
+  <li id='nav-item-home-3' class='nav-item '>
+    <span class='nav-item-row'><a href='/XamlToCSharpGenerator/api/' class='nav-link  '><i class='bi bi-braces' aria-hidden='true'></i> API</a></span>  </li>
+</ol>
+          <ol class="navbar-nav flex-grow-1" style="padding-right: 0.5rem;">
+            <li class="nav-item w-100">
+                <div class="lunet-search dropdown w-100">
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input id="search-input" type="search" class="form-control" placeholder="Search... (Alt+s)" aria-label="Search" aria-controls="search-results" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-search-empty-message="Enter words to search..." data-search-no-results-message="No results found.">
+                    <ul id="search-results" class="dropdown-menu w-100 p-0" style="max-height: 50vh;" role="listbox" aria-labelledby="search-input"></ul>
+                  </div>
+                </div>
+            </li>
+          </ol>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0 navbar-right">
+            <div class="dropdown">
+              <button
+                id="theme-mode-toggle"
+                class="btn btn-outline-secondary btn-sm lunet-theme-toggle dropdown-toggle"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+                aria-label="Theme">
+                <i class="bi bi-circle-half" data-lunet-theme-toggle-icon aria-hidden="true"></i>
+                <span
+                  data-lunet-theme-toggle-label
+                  data-theme-system-label="System"
+                  data-theme-light-label="Light"
+                  data-theme-dark-label="Dark">Theme</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="theme-mode-toggle">
+                <li><button class="dropdown-item" type="button" data-lunet-theme-choice="system"><i class="bi bi-circle-half me-2"></i>System</button></li>
+                <li><button class="dropdown-item" type="button" data-lunet-theme-choice="light"><i class="bi bi-sun-fill me-2"></i>Light</button></li>
+                <li><button class="dropdown-item" type="button" data-lunet-theme-choice="dark"><i class="bi bi-moon-stars-fill me-2"></i>Dark</button></li>
+              </ul>
+            </div>
+<ol id='nav-id-home2-0' class='navbar-nav nav-level0 show flex-shrink-0'>
+  <li id='nav-item-home2-1' class='nav-item '>
+    <span class='nav-item-row'><a href='https://github.com/wieslawsoltes/XamlToCSharpGenerator' class='nav-link  btn btn-info'><i class="bi bi-github"></i> GitHub</a></span>  </li>
+</ol>
+          </div>
+        </div>
+      </nav>
+      <div class="lunet lunet-articles">
+        <section data-prismjs-copy="" data-prismjs-copy-success="" data-prismjs-copy-timeout="1200" data-copy-tooltip="Copy to Clipboard." data-copy-tooltip-success="Copied!" data-copy-tooltip-error="Failed to copy!">
+
+<div class="container-xxl">
+  <div class="row">
+      <!-- Left sidebar - responsive offcanvas (offcanvas on mobile, visible sidebar on md+) -->
+      <nav id="docs-sidebar-menu" class="col-md-3 col-lg-3 col-xl-3 col-xxl-2 offcanvas-md offcanvas-start sticky-md-top menu-sidebar align-self-start order-1 order-md-0" tabindex="-1" aria-labelledby="docs-sidebar-menu-label" aria-expanded="true">
+        <div class="offcanvas-header">
+          <h5 class="offcanvas-title" id="docs-sidebar-menu-label">Menu</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#docs-sidebar-menu" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+          <ol id='menu-id-advanced-0' class='menu menu-level0 show '>
+            <li id='menu-item-advanced-1' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/' class='menu-link  '>Advanced</a></span>  </li>
+            <li id='menu-item-advanced-2' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/custom-framework-profiles/' class='menu-link  '>Custom Framework Profiles</a></span>  </li>
+            <li id='menu-item-advanced-3' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/compiler-configuration-and-transform-rules/' class='menu-link  '>Compiler Configuration and Transform Rules</a></span>  </li>
+            <li id='menu-item-advanced-4' class='menu-item  active'>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/class-backed-xaml-and-initializecomponent/' class='menu-link  '>Class-backed XAML and InitializeComponent Internals</a></span>  </li>
+            <li id='menu-item-advanced-5' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/hot-reload-and-hot-design/' class='menu-link  '>Hot Reload and Hot Design Internals</a></span>  </li>
+            <li id='menu-item-advanced-6' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/language-service-and-compiler-performance/' class='menu-link  '>Language Service and Compiler Performance</a></span>  </li>
+            <li id='menu-item-advanced-7' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/performance-and-benchmarking/' class='menu-link  '>Performance and Benchmarking</a></span>  </li>
+            <li id='menu-item-advanced-8' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/testing-and-validation/' class='menu-link  '>Testing and Validation</a></span>  </li>
+            <li id='menu-item-advanced-9' class='menu-item '>
+              <span class='menu-item-row'><a href='/XamlToCSharpGenerator/articles/advanced/docs-and-release-infrastructure/' class='menu-link  '>Docs and Release Infrastructure</a></span>  </li>
+          </ol>
+
+        </div>
+      </nav>
+      <!-- Right sidebar (TOC) - collapsible on mobile, visible sidebar on xxl+ -->
+      <aside id="docs-sidebar-toc" class="col-12 col-xxl-2 sticky-xxl-top menu-sidebar align-self-start order-0 order-xxl-2 collapse d-xxl-block" aria-expanded="true">
+        <h3 class="toc-title">On this page</h3>
+        <nav class="js-toc"></nav>
+      </aside>
+      <!-- Main content column -->
+      <div class="col-12 col-md-9 col-lg-9 col-xl-9 col-xxl-8 order-2 order-md-1 js-toc-content">
+        <ol class='breadcrumb'>
+          <li class='breadcrumb-item '>
+            <a href='/XamlToCSharpGenerator/' class='breadcrumb-link  '><i class='bi bi-house-door' aria-hidden='true'></i> Home</a>  </li>
+          <li class='breadcrumb-item '>
+            <a href='/XamlToCSharpGenerator/articles/' class='breadcrumb-link  '><i class='bi bi-book' aria-hidden='true'></i> Docs</a>  </li>
+          <li class='breadcrumb-item '>
+            <a href='/XamlToCSharpGenerator/articles/advanced/' class='breadcrumb-link  '>Advanced</a>  </li>
+          <li class='breadcrumb-item  active'>
+            Class-backed XAML and InitializeComponent Internals  </li>
+        </ol>
+
+        <p id="lunet-results"></p>
+        <!-- Toggle buttons visible only on small screens -->
+        <div class="d-md-none mb-3">
+          <button
+            class="btn btn-outline-secondary btn-sm me-2"
+            type="button"
+            data-bs-toggle="offcanvas"
+            data-bs-target="#docs-sidebar-menu"
+            aria-controls="docs-sidebar-menu"
+            aria-label="Toggle docs menu">
+            Menu
+          </button>
+          <button
+            class="btn btn-outline-secondary btn-sm d-xxl-none"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#docs-sidebar-toc"
+            aria-controls="docs-sidebar-toc"
+            aria-expanded="false"
+            aria-label="Toggle Table Of Contents">
+            On this page
+          </button>
+        </div>
+<!-- lunet:summarize -->
+<h1 id="class-backed-xaml-and-initializecomponent-internals">Class-backed XAML and InitializeComponent Internals</h1>
+<p>This article explains how AXSG handles class-backed XAML, why it generates <code>InitializeComponent</code>, how that interacts with hand-written Avalonia code-behind, and how AXSG IL weaving changes the migration path for legacy <code>AvaloniaXamlLoader.Load(...)</code> wrappers.</p>
+<h2 id="scope">Scope</h2>
+<p>This article is about class-backed documents such as:</p>
+<ul>
+<li>windows</li>
+<li>user controls</li>
+<li>class-backed resource dictionaries and themes</li>
+<li>other XAML documents that compile into a CLR partial type</li>
+</ul>
+<p>It is not about runtime-only includes or non-class-backed resource fragments.</p>
+<h2 id="generated-method-shape">Generated method shape</h2>
+<p>For class-backed XAML, AXSG emits:</p>
+<pre><code class="language-csharp">public void InitializeComponent(bool loadXaml = true)
+</code></pre>
+<p>The generated method is responsible for:</p>
+<ul>
+<li>populating the object graph from generated code</li>
+<li>rebinding named elements when loading is skipped</li>
+<li>registering hot reload or hot design hooks when those features are enabled</li>
+</ul>
+<p>The important point is that the generated method is not a separate naming convention. It uses the same <code>InitializeComponent</code> name app authors already expect in Avalonia code-behind.</p>
+<h2 id="why-constructor-code-usually-stays-the-same">Why constructor code usually stays the same</h2>
+<p>Most app constructors can remain:</p>
+<pre><code class="language-csharp">public MainWindow()
+{
+    InitializeComponent();
+}
+</code></pre>
+<p>That call is fine because the generated method has an optional parameter. With no competing hand-written overload, <code>InitializeComponent();</code> naturally binds to the generated method.</p>
+<h2 id="where-migrations-went-wrong-before-il-weaving">Where migrations went wrong before IL weaving</h2>
+<p>Older Avalonia code-behind often contains:</p>
+<pre><code class="language-csharp">private void InitializeComponent()
+{
+    global::Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(this);
+}
+</code></pre>
+<p>That method is a different overload from AXSG's generated <code>InitializeComponent(bool loadXaml = true)</code>, but it is a better overload match for the parameterless constructor call.</p>
+<p>So this constructor:</p>
+<pre><code class="language-csharp">public MainWindow()
+{
+    InitializeComponent();
+}
+</code></pre>
+<p>will call the hand-written parameterless method, not the generated AXSG method.</p>
+<p>That means:</p>
+<ul>
+<li>AXSG still generates code</li>
+<li>the project may still build</li>
+<li>but the generated initialization path is bypassed for that class</li>
+</ul>
+<p>This is the key overload-resolution detail most integrations miss.</p>
+<h2 id="how-il-weaving-changes-migration-behavior">How IL weaving changes migration behavior</h2>
+<p>AXSG now ships a post-compile IL weaving pass that can rewrite supported legacy loader calls on the current instance:</p>
+<ul>
+<li><code>AvaloniaXamlLoader.Load(this)</code></li>
+<li><code>AvaloniaXamlLoader.Load(serviceProvider, this)</code></li>
+</ul>
+<p>Those calls are rewritten to AXSG-generated <code>__InitializeXamlSourceGenComponent(...)</code> helper overloads on the same type.</p>
+<p>That means a source file can still contain:</p>
+<pre><code class="language-csharp">private void InitializeComponent()
+{
+    AvaloniaXamlLoader.Load(this);
+}
+</code></pre>
+<p>and, when AXSG IL weaving is enabled, the compiled app no longer uses Avalonia's runtime loader for that call site. It lands on AXSG's generated initialization body instead.</p>
+<p>This is a migration bridge. It does not make every possible <code>AvaloniaXamlLoader</code> call compatible, and it does not replace the cleaner end-state of removing the wrapper entirely.</p>
+<h2 id="why-axaml_sourcegen_backend-still-exists">Why <code>AXAML_SOURCEGEN_BACKEND</code> still exists</h2>
+<p>AXSG's build integration defines the <code>AXAML_SOURCEGEN_BACKEND</code> conditional symbol when the project is using the AXSG backend. That lets a single code-behind file support both paths:</p>
+<pre><code class="language-csharp">public MainWindow()
+{
+    InitializeComponent();
+}
+
+#if !AXAML_SOURCEGEN_BACKEND
+private void InitializeComponent()
+{
+    global::Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(this);
+}
+#endif
+</code></pre>
+<p>Under AXSG:</p>
+<ul>
+<li>the hand-written fallback is compiled out</li>
+<li>the constructor binds to the generated AXSG method</li>
+</ul>
+<p>Under a non-AXSG backend:</p>
+<ul>
+<li>the hand-written fallback remains available</li>
+<li>the constructor binds to the classic Avalonia loader path</li>
+</ul>
+<p>This pattern is why mixed-backend and multi-target repositories can migrate incrementally without splitting every code-behind file.</p>
+<h2 id="when-you-can-remove-the-fallback-entirely">When you can remove the fallback entirely</h2>
+<p>You can remove the hand-written <code>AvaloniaXamlLoader.Load(this)</code> method when all of the following are true:</p>
+<ul>
+<li>the project is sourcegen-only</li>
+<li>the target frameworks that matter all use AXSG</li>
+<li>you do not need to build the same code-behind on a non-AXSG path anymore</li>
+</ul>
+<p>This is common in sample apps or fully migrated application repos.</p>
+<h2 id="when-you-should-keep-the-guarded-fallback">When you should keep the guarded fallback</h2>
+<p>Keep the guarded fallback when:</p>
+<ul>
+<li>shared libraries still build against non-AXSG paths</li>
+<li>some target frameworks use AXSG and others do not</li>
+<li>downstream consumers may still compile the same code against standard Avalonia loader behavior</li>
+</ul>
+<p>If the repo is AXSG-only and you just want to reduce migration friction, AXSG IL weaving is usually simpler than maintaining conditional fallback blocks everywhere.</p>
+<h2 id="relationship-to-avaloniaxamlloader">Relationship to <code>AvaloniaXamlLoader</code></h2>
+<p><code>Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(this)</code> is not inherently wrong. It is simply Avalonia's legacy loader entry point.</p>
+<p>The problem is not the method itself. The problem is leaving a parameterless <code>InitializeComponent()</code> wrapper around it in the same class when AXSG is active, because that steals the constructor call from the generated AXSG method.</p>
+<p>AXSG IL weaving fixes that for supported same-instance call shapes by rewriting the wrapper body after compile. If weaving is disabled or the call shape is unsupported, the old overload-resolution problem still applies.</p>
+<p>If you need the build-property and compatibility matrix behind that rule, use:</p>
+<ul>
+<li><a href="/XamlToCSharpGenerator/articles/guides/avalonia-name-generator-and-initializecomponent-modes">Avalonia Name Generator and InitializeComponent Modes</a></li>
+<li><a href="/XamlToCSharpGenerator/articles/guides/avalonia-loader-il-weaving">Avalonia Loader Migration and IL Weaving</a></li>
+</ul>
+<h2 id="relationship-to-useavaloniasourcegeneratedxaml">Relationship to <code>.UseAvaloniaSourceGeneratedXaml()</code></h2>
+<p>These concerns operate at different layers:</p>
+<ul>
+<li>generated <code>InitializeComponent</code> handles class-backed object graph initialization</li>
+<li><code>.UseAvaloniaSourceGeneratedXaml()</code> wires AXSG runtime services into <code>AppBuilder</code></li>
+</ul>
+<p>You still want both in a normal AXSG app:</p>
+<ol>
+<li>generated class-backed initialization</li>
+<li>AXSG runtime bootstrap on <code>AppBuilder</code></li>
+</ol>
+<p>Do not treat the generated <code>InitializeComponent</code> method or the IL weaving bridge as a replacement for runtime bootstrap.</p>
+<h2 id="behavior-matrix">Behavior matrix</h2>
+<table class="table">
+<thead>
+<tr>
+<th>Project shape</th>
+<th>Hand-written fallback</th>
+<th>Recommended state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sourcegen-only app</td>
+<td><code>private void InitializeComponent() { AvaloniaXamlLoader.Load(this); }</code></td>
+<td>remove it</td>
+</tr>
+<tr>
+<td>Sourcegen-only app with IL weaving migration bridge</td>
+<td>same fallback</td>
+<td>allowed temporarily when <code>XamlSourceGenIlWeavingEnabled=true</code>; preferred end-state is still removal</td>
+</tr>
+<tr>
+<td>Mixed-backend app</td>
+<td>same fallback</td>
+<td>wrap it in <code>#if !AXAML_SOURCEGEN_BACKEND</code></td>
+</tr>
+<tr>
+<td>Shared library with multiple TFMs/backends</td>
+<td>same fallback</td>
+<td>keep the guarded version</td>
+</tr>
+<tr>
+<td>AXSG-enabled app with no manual fallback yet</td>
+<td>none</td>
+<td>leave constructor as <code>InitializeComponent();</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="common-symptoms-of-a-wrong-setup">Common symptoms of a wrong setup</h2>
+<p>Typical signs that the fallback is still intercepting AXSG:</p>
+<ul>
+<li>generated code exists under <code>obj</code>, but the class behaves as if AXSG changes are ignored</li>
+<li>runtime behavior differs only for class-backed views that still have old code-behind</li>
+<li>a repo works on some TFMs and silently bypasses AXSG on others</li>
+</ul>
+<h2 id="recommended-troubleshooting-flow">Recommended troubleshooting flow</h2>
+<ol>
+<li>Confirm the project sets <code>AvaloniaXamlCompilerBackend=SourceGen</code>.</li>
+<li>Confirm the app uses <code>.UseAvaloniaSourceGeneratedXaml()</code>.</li>
+<li>Inspect the code-behind file for a parameterless <code>InitializeComponent()</code>.</li>
+<li>If the file still calls <code>AvaloniaXamlLoader.Load(...)</code>, confirm <code>XamlSourceGenIlWeavingEnabled=true</code> and the call uses a supported direct same-instance shape.</li>
+<li>Inspect generated output under <code>obj/...</code> and confirm AXSG emitted <code>InitializeComponent(bool loadXaml = true)</code> and <code>__InitializeXamlSourceGenComponent(...)</code>.</li>
+<li>If the project still needs non-AXSG support, switch the fallback to <code>#if !AXAML_SOURCEGEN_BACKEND</code>.</li>
+</ol>
+<h2 id="related-docs">Related docs</h2>
+<ul>
+<li><a href="/XamlToCSharpGenerator/articles/getting-started/initializecomponent-and-loader-fallback">InitializeComponent and Loader Fallback</a></li>
+<li><a href="/XamlToCSharpGenerator/articles/guides/avalonia-name-generator-and-initializecomponent-modes">Avalonia Name Generator and InitializeComponent Modes</a></li>
+<li><a href="/XamlToCSharpGenerator/articles/guides/avalonia-loader-il-weaving">Avalonia Loader Migration and IL Weaving</a></li>
+<li><a href="/XamlToCSharpGenerator/articles/getting-started/installation">Installation</a></li>
+<li><a href="/XamlToCSharpGenerator/articles/getting-started/quickstart">Quickstart</a></li>
+<li><a href="/XamlToCSharpGenerator/articles/guides/package-selection-and-integration">Package Selection and Integration</a></li>
+<li><a href="/XamlToCSharpGenerator/articles/guides/runtime-loader-and-fallback">Runtime Loader and Fallback</a></li>
+</ul>
+
+      </div>
+  </div>
+</div>
+
+        </section>
+        <footer>
+          <hr>
+          <p>Copyright &copy; 2026, Wieslaw Soltes aka <a href="https://github.com/wieslawsoltes">wieslawsoltes</a> - Content licensed under the <a href="https://github.com/wieslawsoltes/XamlToCSharpGenerator/blob/main/LICENSE">MIT license</a> | Site generated by <a href="https://github.com/lunet-io/lunet">lunet</a> hosted on <a href="https://pages.github.com/">GitHub Pages</a></p>
+        </footer>
+      </div>
+    </div>
+
+  </body>
+</html>

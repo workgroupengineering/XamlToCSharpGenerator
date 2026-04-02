@@ -12,13 +12,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@wieslawsoltes">
 <meta name="twitter:title" content="Package and Assembly | XamlToCSharpGenerator">
-<meta name="twitter:description" content="Package and Assembly AXSG ships a mix of package shells, code-bearing libraries, build payloads, a .NET tool, and a VS Code extension. This page maps each install identity to its primary shipped payload and generated API coverage. When you already know the assembly or tool package name and need the direct generated API route, use Assembly Catalog. Distribution overview Artifact Kind Primary payload Target framework / host Generated API XamlToCSharpGenerator...">
+<meta name="twitter:description" content="Package and Assembly AXSG ships a mix of package shells, code-bearing libraries, build payloads, .NET tool packages, and a VS Code extension. This page maps each install identity to its primary shipped payload and generated API coverage. When you already know the assembly or tool package name and need the direct generated API route, use Assembly Catalog. Distribution overview Artifact Kind Primary payload Target framework / host Generated API XamlToCSharpGenerator...">
 <meta name="twitter:image" content="https://wieslawsoltes.github.io/XamlToCSharpGenerator/images/logo.svg">
 <meta name="twitter:image:alt" content="Package and Assembly | XamlToCSharpGenerator">
 <meta property="og:title" content="Package and Assembly | XamlToCSharpGenerator">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://wieslawsoltes.github.io/XamlToCSharpGenerator">
-<meta property="og:description" content="Package and Assembly AXSG ships a mix of package shells, code-bearing libraries, build payloads, a .NET tool, and a VS Code extension. This page maps each install identity to its primary shipped payload and generated API coverage. When you already know the assembly or tool package name and need the direct generated API route, use Assembly Catalog. Distribution overview Artifact Kind Primary payload Target framework / host Generated API XamlToCSharpGenerator...">
+<meta property="og:description" content="Package and Assembly AXSG ships a mix of package shells, code-bearing libraries, build payloads, .NET tool packages, and a VS Code extension. This page maps each install identity to its primary shipped payload and generated API coverage. When you already know the assembly or tool package name and need the direct generated API route, use Assembly Catalog. Distribution overview Artifact Kind Primary payload Target framework / host Generated API XamlToCSharpGenerator...">
 <meta property="og:image" content="https://wieslawsoltes.github.io/XamlToCSharpGenerator/images/logo.svg">
 <meta property="og:image:alt" content="Package and Assembly | XamlToCSharpGenerator">
   </head>
@@ -98,7 +98,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#docs-sidebar-menu" aria-label="Close"></button>
         </div>
         <div class="offcanvas-body">
-          <div class='lunet-menu-async' data-lunet-menu-partial='/XamlToCSharpGenerator/partials/menus/menu-reference.430ab43a32d085edb89768e8b6906335.html' data-lunet-menu-open='menu-id-reference-0' data-lunet-menu-active='menu-item-reference-2,menu-item-reference-0'><div class='menu-loading text-body-secondary small'>Loading menu…</div></div>
+          <div class='lunet-menu-async' data-lunet-menu-partial='/XamlToCSharpGenerator/partials/menus/menu-reference.4a9fcd720c9ce3999b69a6cb69835cd6.html' data-lunet-menu-open='menu-id-reference-0' data-lunet-menu-active='menu-item-reference-2,menu-item-reference-0'><div class='menu-loading text-body-secondary small'>Loading menu…</div></div>
         </div>
       </nav>
       <!-- Right sidebar (TOC) - collapsible on mobile, visible sidebar on xxl+ -->
@@ -144,7 +144,7 @@
         </div>
 <!-- lunet:summarize -->
 <h1 id="package-and-assembly">Package and Assembly</h1>
-<p>AXSG ships a mix of package shells, code-bearing libraries, build payloads, a .NET tool, and a VS Code extension. This page maps each install identity to its primary shipped payload and generated API coverage.</p>
+<p>AXSG ships a mix of package shells, code-bearing libraries, build payloads, .NET tool packages, and a VS Code extension. This page maps each install identity to its primary shipped payload and generated API coverage.</p>
 <p>When you already know the assembly or tool package name and need the direct generated API route, use <a href="/XamlToCSharpGenerator/articles/reference/assembly-catalog">Assembly Catalog</a>.</p>
 <h2 id="distribution-overview">Distribution overview</h2>
 <table class="table">
@@ -250,6 +250,13 @@
 <td>yes</td>
 </tr>
 <tr>
+<td><code>XamlToCSharpGenerator.RemoteProtocol</code></td>
+<td>NuGet package</td>
+<td><code>XamlToCSharpGenerator.RemoteProtocol.dll</code></td>
+<td><code>net6.0</code>, <code>net8.0</code>, <code>net10.0</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>XamlToCSharpGenerator.LanguageService</code></td>
 <td>NuGet package</td>
 <td><code>XamlToCSharpGenerator.LanguageService.dll</code></td>
@@ -264,6 +271,13 @@
 <td>yes</td>
 </tr>
 <tr>
+<td><code>XamlToCSharpGenerator.McpServer.Tool</code></td>
+<td>.NET tool package</td>
+<td><code>axsg-mcp</code> command over <code>XamlToCSharpGenerator.McpServer.dll</code></td>
+<td><code>net10.0</code> tool host</td>
+<td>narrative only</td>
+</tr>
+<tr>
 <td><code>XamlToCSharpGenerator.Editor.Avalonia</code></td>
 <td>NuGet package</td>
 <td><code>XamlToCSharpGenerator.Editor.Avalonia.dll</code></td>
@@ -271,7 +285,7 @@
 <td>yes</td>
 </tr>
 <tr>
-<td><code>xamltocsharpgenerator.axsg-language-server</code></td>
+<td><code>wieslawsoltes.axsg-language-server</code></td>
 <td>VS Code extension</td>
 <td>VSIX bundle with JS client and managed AXSG server</td>
 <td>VS Code</td>
@@ -322,6 +336,11 @@
 <td><code>XamlToCSharpGenerator.DotNetWatch.Proxy</code></td>
 <td><code>dotnet watch</code> / hot-reload proxy process</td>
 <td><a href="/XamlToCSharpGenerator/articles/reference/internal-support-components">Internal Support Components</a></td>
+</tr>
+<tr>
+<td><code>XamlToCSharpGenerator.PreviewerHost</code></td>
+<td>preview helper host and preview MCP host</td>
+<td><a href="/XamlToCSharpGenerator/articles/reference/preview-host">Artifact: XamlToCSharpGenerator.PreviewerHost</a>, <a href="/XamlToCSharpGenerator/articles/guides/preview-mcp-host-and-live-preview">Preview MCP Host and Live Preview</a></td>
 </tr>
 </tbody>
 </table>
